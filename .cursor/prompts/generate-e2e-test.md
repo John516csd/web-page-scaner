@@ -189,7 +189,7 @@ await capture("文件上传后 - 显示文件信息", {
 });
 
 console.log("⏳ 步骤 5/8: 点击处理按钮...");
-const processBtn = page.getByRole("button", { name: /transcribe|confirm/i });
+const processBtn = page.getByRole("button", { name: /^(?:transcribe|confirm)$/i });
 await processBtn.click();
 console.log("✓ 已点击处理按钮");
 
