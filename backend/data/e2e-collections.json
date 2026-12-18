@@ -142,5 +142,53 @@
     ],
     "createdAt": "2026-04-02T10:45:32.398Z",
     "updatedAt": "2026-04-03T03:12:54.121Z"
+  },
+  {
+    "id": "e2e-1797572806376-6i0v2",
+    "name": "官网 Google One Tap 检查",
+    "description": "检查生产页面的 One Tap 脚本、FedCM 权限、生产 Client ID 和 Google /gsi/status。无登录会话，不要求账号选择弹窗，不提交登录。",
+    "testCases": [
+      {
+        "id": "e2e-one-tap-en",
+        "name": "英文首页 - Google One Tap",
+        "url": "https://www.notta.ai/en",
+        "locale": "en-US",
+        "script": "// 执行器已导航到用例 URL。只在监听前请求已完成时重新采样。\nconst statusUrl = 'https://accounts.google.com/gsi/status';\nconst pending = page.waitForResponse(r => r.url().split('?')[0] === statusUrl, { timeout: 25000 }).catch(() => null);\nconst alreadyFinished = await page.evaluate(endpoint =>\n  performance.getEntriesByType('resource').some(r => r.name.split('?')[0] === endpoint), statusUrl);\nif (alreadyFinished) await page.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });\n\nconst response = await pending;\nconst target = new URL(url);\nconst actual = new URL(page.url());\nassert(actual.origin === target.origin && actual.pathname.replace(/\\/$/, '') === target.pathname.replace(/\\/$/, ''), '页面跳转到了非预期地址，无法验证 One Tap');\nconst state = await page.evaluate(() => ({\n  script: !!document.querySelector('script#google-one-tap[src=\"https://accounts.google.com/gsi/client\"]'),\n  ready: typeof window.google?.accounts?.id?.prompt === 'function',\n  allowed: document.featurePolicy?.allowsFeature('identity-credentials-get') !== false\n}));\nassert(state.script, '未加载 Google One Tap 脚本，请检查 GATSBY_GOOGLE_AUTH_CLIENT_ID 是否为空，以及页面是否启用了 One Tap');\nassert(state.ready, 'Google Identity Services 初始化失败，请检查 /gsi/client 加载情况');\nassert(state.allowed, '页面 Permissions-Policy 禁用了 FedCM');\nassert(response, '25 秒内未收到 Google /gsi/status 响应，请检查 prompt() 调用和 Google 网络连通性');\n\nconst id = new URL(response.url()).searchParams.get('client_id') || '';\nconst http = 'Google /gsi/status HTTP ' + response.status();\nassert(id, http + '，缺少 client_id');\nassert(!/^https?:\\/\\//i.test(id), http + '，GATSBY_GOOGLE_AUTH_CLIENT_ID 误带 http:// 或 https:// 前缀');\nassert(/^\\d+-[a-zA-Z0-9_-]+\\.apps\\.googleusercontent\\.com$/.test(id), http + '，client_id 格式错误');\nassert(response.status() === 200, http + '，请检查 Google 客户端配置和授权来源');\n\n// 仅比对生产 ID 指纹，不记录完整请求或账号信息。正式轮换 ID 时同步更新。\nconst fingerprint = await page.evaluate(async value => {\n  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));\n  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');\n}, id);\nassert(fingerprint === 'a567703dde47cc6adc0f0d3ea53fbc8abc39f48e3ece816d8cb2d01d70a12fce', 'client_id 与官网生产配置基准不符，请核对是否错用了非生产 ID');\nawait capture('One Tap 已发起，生产 client_id 匹配，' + http);",
+        "timeout": 45000,
+        "tags": [
+          "Google One Tap",
+          "生产环境",
+          "登录"
+        ]
+      },
+      {
+        "id": "e2e-one-tap-pricing",
+        "name": "英文定价页 - Google One Tap",
+        "url": "https://www.notta.ai/en/pricing",
+        "locale": "en-US",
+        "script": "// 执行器已导航到用例 URL。只在监听前请求已完成时重新采样。\nconst statusUrl = 'https://accounts.google.com/gsi/status';\nconst pending = page.waitForResponse(r => r.url().split('?')[0] === statusUrl, { timeout: 25000 }).catch(() => null);\nconst alreadyFinished = await page.evaluate(endpoint =>\n  performance.getEntriesByType('resource').some(r => r.name.split('?')[0] === endpoint), statusUrl);\nif (alreadyFinished) await page.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });\n\nconst response = await pending;\nconst target = new URL(url);\nconst actual = new URL(page.url());\nassert(actual.origin === target.origin && actual.pathname.replace(/\\/$/, '') === target.pathname.replace(/\\/$/, ''), '页面跳转到了非预期地址，无法验证 One Tap');\nconst state = await page.evaluate(() => ({\n  script: !!document.querySelector('script#google-one-tap[src=\"https://accounts.google.com/gsi/client\"]'),\n  ready: typeof window.google?.accounts?.id?.prompt === 'function',\n  allowed: document.featurePolicy?.allowsFeature('identity-credentials-get') !== false\n}));\nassert(state.script, '未加载 Google One Tap 脚本，请检查 GATSBY_GOOGLE_AUTH_CLIENT_ID 是否为空，以及页面是否启用了 One Tap');\nassert(state.ready, 'Google Identity Services 初始化失败，请检查 /gsi/client 加载情况');\nassert(state.allowed, '页面 Permissions-Policy 禁用了 FedCM');\nassert(response, '25 秒内未收到 Google /gsi/status 响应，请检查 prompt() 调用和 Google 网络连通性');\n\nconst id = new URL(response.url()).searchParams.get('client_id') || '';\nconst http = 'Google /gsi/status HTTP ' + response.status();\nassert(id, http + '，缺少 client_id');\nassert(!/^https?:\\/\\//i.test(id), http + '，GATSBY_GOOGLE_AUTH_CLIENT_ID 误带 http:// 或 https:// 前缀');\nassert(/^\\d+-[a-zA-Z0-9_-]+\\.apps\\.googleusercontent\\.com$/.test(id), http + '，client_id 格式错误');\nassert(response.status() === 200, http + '，请检查 Google 客户端配置和授权来源');\n\n// 仅比对生产 ID 指纹，不记录完整请求或账号信息。正式轮换 ID 时同步更新。\nconst fingerprint = await page.evaluate(async value => {\n  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));\n  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');\n}, id);\nassert(fingerprint === 'a567703dde47cc6adc0f0d3ea53fbc8abc39f48e3ece816d8cb2d01d70a12fce', 'client_id 与官网生产配置基准不符，请核对是否错用了非生产 ID');\nawait capture('One Tap 已发起，生产 client_id 匹配，' + http);",
+        "timeout": 45000,
+        "tags": [
+          "Google One Tap",
+          "生产环境",
+          "登录"
+        ]
+      },
+      {
+        "id": "e2e-one-tap-ja",
+        "name": "日文首页 - Google One Tap",
+        "url": "https://www.notta.ai/",
+        "locale": "ja-JP",
+        "script": "// 执行器已导航到用例 URL。只在监听前请求已完成时重新采样。\nconst statusUrl = 'https://accounts.google.com/gsi/status';\nconst pending = page.waitForResponse(r => r.url().split('?')[0] === statusUrl, { timeout: 25000 }).catch(() => null);\nconst alreadyFinished = await page.evaluate(endpoint =>\n  performance.getEntriesByType('resource').some(r => r.name.split('?')[0] === endpoint), statusUrl);\nif (alreadyFinished) await page.reload({ waitUntil: 'domcontentloaded', timeout: 15000 });\n\nconst response = await pending;\nconst target = new URL(url);\nconst actual = new URL(page.url());\nassert(actual.origin === target.origin && actual.pathname.replace(/\\/$/, '') === target.pathname.replace(/\\/$/, ''), '页面跳转到了非预期地址，无法验证 One Tap');\nconst state = await page.evaluate(() => ({\n  script: !!document.querySelector('script#google-one-tap[src=\"https://accounts.google.com/gsi/client\"]'),\n  ready: typeof window.google?.accounts?.id?.prompt === 'function',\n  allowed: document.featurePolicy?.allowsFeature('identity-credentials-get') !== false\n}));\nassert(state.script, '未加载 Google One Tap 脚本，请检查 GATSBY_GOOGLE_AUTH_CLIENT_ID 是否为空，以及页面是否启用了 One Tap');\nassert(state.ready, 'Google Identity Services 初始化失败，请检查 /gsi/client 加载情况');\nassert(state.allowed, '页面 Permissions-Policy 禁用了 FedCM');\nassert(response, '25 秒内未收到 Google /gsi/status 响应，请检查 prompt() 调用和 Google 网络连通性');\n\nconst id = new URL(response.url()).searchParams.get('client_id') || '';\nconst http = 'Google /gsi/status HTTP ' + response.status();\nassert(id, http + '，缺少 client_id');\nassert(!/^https?:\\/\\//i.test(id), http + '，GATSBY_GOOGLE_AUTH_CLIENT_ID 误带 http:// 或 https:// 前缀');\nassert(/^\\d+-[a-zA-Z0-9_-]+\\.apps\\.googleusercontent\\.com$/.test(id), http + '，client_id 格式错误');\nassert(response.status() === 200, http + '，请检查 Google 客户端配置和授权来源');\n\n// 仅比对生产 ID 指纹，不记录完整请求或账号信息。正式轮换 ID 时同步更新。\nconst fingerprint = await page.evaluate(async value => {\n  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));\n  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');\n}, id);\nassert(fingerprint === 'a567703dde47cc6adc0f0d3ea53fbc8abc39f48e3ece816d8cb2d01d70a12fce', 'client_id 与官网生产配置基准不符，请核对是否错用了非生产 ID');\nawait capture('One Tap 已发起，生产 client_id 匹配，' + http);",
+        "timeout": 45000,
+        "tags": [
+          "Google One Tap",
+          "生产环境",
+          "登录"
+        ]
+      }
+    ],
+    "createdAt": "2026-12-18T05:46:46.376Z",
+    "updatedAt": "2026-12-18T05:46:46.376Z"
   }
 ]
